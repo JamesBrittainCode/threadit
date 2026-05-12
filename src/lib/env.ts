@@ -18,7 +18,16 @@ export function getEnv(): Env {
     SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY
   });
   if (!parsed.success) {
-    throw parsed.error;
+    const missing = parsed.error.issues
+      .filter((i) => i.code === "invalid_type" && i.received === "undefined")
+      .map((i) => i.path.join("."));
+    const hint =
+      missing.length > 0
+        ? `Missing environment variables: ${missing.join(
+            ", "
+          )}. Add them to your runtime (e.g. Vercel Project → Settings → Environment Variables).`
+        : "Invalid environment variables.";
+    throw new Error(hint);
   }
   cached = parsed.data;
   return cached;
